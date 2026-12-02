@@ -4,12 +4,12 @@
 
 /* Pin the Limine base protocol revision we were built against. */
 __attribute__((used, section(".limine_requests")))
-static volatile LIMINE_BASE_REVISION(2);
+static volatile u64 limine_base_revision[] = LIMINE_BASE_REVISION(2);
 
 /* Memory map request — groundwork for the physical allocator (Milestone 2). */
 __attribute__((used, section(".limine_requests")))
 static volatile struct limine_memmap_request memmap_request = {
-    .id = LIMINE_MEMMAP_REQUEST,
+    .id = LIMINE_MEMMAP_REQUEST_ID,
     .revision = 0,
 };
 
@@ -48,7 +48,7 @@ void kernel_main(void) {
     console_init();
     print_banner();
 
-    if (LIMINE_BASE_REVISION_SUPPORTED == false) {
+    if (!LIMINE_BASE_REVISION_SUPPORTED(limine_base_revision)) {
         console_puts("ERROR: unsupported Limine base revision.\n");
         panic_at(__FILE__, __LINE__, "boot protocol mismatch");
     }
