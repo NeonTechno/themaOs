@@ -23,10 +23,14 @@ unprivileged user-space components with explicitly granted capabilities.
   IPC, interrupts; everything else is a user-space service.
 - Bootloader: Limine, native boot protocol (NOT multiboot2). Limine enters the
   kernel in 64-bit long mode with paging and the higher-half mapping already
-  set up.
+  set up. Version pinned (v12); binaries and the C protocol header are fetched
+  by `tools/fetch_limine.sh` and stay out of version control. Boot config is
+  `src/boot/limine.conf` — Limine 9+ dropped the legacy `limine.cfg` format.
 - Languages: x86_64 assembly (boot stub), C17 (kernel core, drivers), Rust
   (capability engine, user-space services). Rust freestanding target is
-  `x86_64-unknown-none` (not `-elf`).
+  `x86_64-unknown-none` (not `-elf`). C builds use freestanding host
+  gcc/ld flags by default (Debian 13 ships no x86_64-elf cross compiler);
+  a real cross prefix can be passed via `make CC=... LD=...`.
 - Serial console first; no network or filesystem in Milestone 1.
 - DRP as oracle, never a runtime dependency: never block boot on DRP
   availability, never trust unsigned responses, verify signatures locally,

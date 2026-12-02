@@ -22,7 +22,7 @@ cp "$BUILD/kernel.elf" "$ISO_ROOT/boot/kernel.elf"
 cp "$LIMINE_BIN/limine-bios.sys" "$ISO_ROOT/boot/limine-bios.sys"
 cp "$LIMINE_BIN/limine-bios-cd.bin" "$ISO_ROOT/boot/limine-bios-cd.bin"
 cp "$LIMINE_BIN/limine-uefi-cd.bin" "$ISO_ROOT/boot/limine-uefi-cd.bin"
-cp src/boot/limine.cfg "$ISO_ROOT/boot/limine.cfg"
+cp src/boot/limine.conf "$ISO_ROOT/boot/limine.conf"
 
 rm -f "$BUILD/thema.iso"
 xorriso -as mkisofs -b boot/limine-bios-cd.bin \

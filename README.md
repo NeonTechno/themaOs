@@ -1,61 +1,65 @@
 # Thema OS
 
-Security-first microkernel OS. Identity, capabilities, authorization, and
-revocation are kernel primitives. See docs/ARCHITECTURE.md.
+Security-first operating system for x86_64. Identity, capabilities,
+authorization, and revocation are treated as system-level security
+primitives, enforced at the point of resource access — never by the code
+being authorized. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+- Kernel: independently developed freestanding C17 + x86_64 assembly
+- Boot: Limine boot protocol (pinned v12; fetched by script, not vendored)
+- Target: QEMU first, real hardware later
+- Docs: [Architecture](docs/ARCHITECTURE.md) ·
+  [Threat model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) ·
+  [Development](docs/DEVELOPMENT.md)
 
 ## Milestone 1 — boot + serial console
 
-### 1. Install toolchain (Ubuntu/Debian)
+The kernel boots via Limine in 64-bit long mode, initializes COM1 serial,
+prints the boot banner, reports the bootloader memory map, and halts
+cleanly.
+
+### Build and run
 
 ```bash
-sudo apt install -y build-essential gcc-x86_64-elf binutils-x86_64-elf \
-    nasm qemu-system-x86 xorriso git make
+./tools/fetch_limine.sh   # one-time: pinned Limine binaries + protocol header
+make                      # build/kernel.elf
+make iso                  # build/thema.iso (BIOS + UEFI bootable)
+make run                  # boot headless in QEMU, serial on stdout
+make test                 # boot test: verifies serial markers, exits non-zero on failure
 ```
 
-### 2. Fetch Limine
+Toolchain prerequisites and a rootless install path are documented in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-```bash
-git submodule add https://github.com/limine-bootloader/limine-c-protocol \
-    src/boot/limine-c-protocol
-```
-
-Download the latest binary release from
-https://github.com/limine-bootloader/limine/releases and unpack into
-`tools/limine-bin/` (needs `limine-bios.sys`, `limine-bios-cd.bin`,
-`limine-uefi-cd.bin`, and the `limine` host tool).
-
-### 3. Build and run
-
-```bash
-make kernel    # build kernel.elf
-make iso       # build bootable ISO
-make run       # boot in QEMU, serial on stdout
-```
-
-Expected output starts with:
+Expected serial output (abridged):
 
 ```
 THEMA OS [DRP-capable kernel] v0.0.1
+Milestone 1: boot + serial console
+[memmap] base=0x0000000000100000 len=0x1FE37000 type=0
+...
+[memmap] usable memory: 510 MiB
+[kernel] Milestone 1 complete. Halting.
 ```
 
-### Rust (from Milestone 2 on)
+### Verification checklist
 
-```bash
-rustup target add x86_64-unknown-none
-rustup component add rust-src
-```
+- [x] `make kernel` builds `build/kernel.elf` warning-free (`-Wall -Wextra`)
+- [x] `make iso` produces `build/thema.iso`; `limine bios-install` succeeds
+- [x] Headless QEMU boot: banner, memory map, clean halt on serial
+- [x] `make test` (automated boot test) passes
+- [x] No triple fault; kernel halts with interrupts masked
 
-## Verification checklist
+## Milestone 1 results (Debian 13 / QEMU 10.0.13)
 
-- [ ] `x86_64-elf-gcc --version`, `nasm -v`, `xorriso -version`, `qemu-system-x86_64 --version` all succeed
-- [ ] `make kernel` produces `build/kernel.elf` with no warnings
-- [ ] `make iso` produces `build/thema.iso` and `limine bios-install` reports success
-- [ ] `make run` prints the THEMA OS banner and the memory map over serial
-- [ ] Kernel halts cleanly; no triple fault
+- Toolchain: host gcc 14.2 with freestanding flags (no x86_64-elf cross
+  compiler in Debian 13), GNU ld 2.44, nasm 2.16.03, xorriso 1.5.6
+- Boot test: PASS — banner, memory map, halt marker all present
+- Known limitations: no interrupts, no memory allocator, no paging changes
+  beyond the Limine mapping, serial only, BIOS+UEFI untested on real
+  hardware
 
 ## Roadmap
 
-1. Physical page allocator over the Limine memory map
-2. Kernel heap (slab) + capability_t allocation
-3. Capability hash table + revocation bitmap
-4. First syscall path: cap_grant / cap_check / cap_revoke
+See [docs/ROADMAP.md](docs/ROADMAP.md). Next: Milestone 2 — physical page
+allocator, kernel heap, IDT/exceptions, timer.
