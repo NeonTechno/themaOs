@@ -1,100 +1,55 @@
 # Thema OS — Roadmap
 
-Order is deliberate: each milestone depends on the previous one. Do not skip
-ahead; harden and test before widening scope. Status: **[done] / [active] /
-[planned]**.
+Milestones are incremental. A checkbox is marked done only after its acceptance
+checks have been run and their results recorded.
 
-## Milestone 0 — Architecture and repository **[done]**
+## Milestone 0 — Architecture and repository [done]
+- [x] Architecture, threat model, build system and pinned Limine setup.
 
-- [x] Inspect environment and toolchain (Debian 13, gcc/nasm/ld/qemu/xorriso)
-- [x] Inspect existing repository state (boot + serial console from earlier work)
-- [x] Document architecture (docs/ARCHITECTURE.md)
-- [x] Threat model (docs/THREAT_MODEL.md)
-- [x] Build system: make / iso / run / debug / test / clean
-- [x] Pinned, reproducible Limine fetch (tools/fetch_limine.sh)
+## Milestone 1 — First boot [done]
+- [x] Limine entry, serial console, panic path, memory-map reporting and QEMU boot test.
 
-## Milestone 1 — First boot **[done]**
+## Milestone 2 — Kernel foundations [active]
+### Phase 2A — Memory bootstrap [implemented; CI/QEMU verification pending]
+- [x] Physical frame allocator over Limine usable ranges (32 GiB managed ceiling).
+- [x] Reserve low memory and all non-usable map classes.
+- [x] Reject unaligned, reserved, out-of-range and double-free page releases.
+- [x] Fixed 256 KiB bootstrap heap with 16-byte alignment, splitting and coalescing.
+- [x] Boot-time self-checks for allocator and heap invariants.
+- [ ] Execute clean build and QEMU integration checks in CI.
+### Phase 2B — CPU and interrupt foundation [planned]
+- [ ] CPUID feature discovery and safe CPU feature initialization.
+- [ ] IDT, exception stubs, diagnostic register frame and fatal exception path.
+- [ ] PIC/APIC interrupt-controller abstraction and bounded handlers.
+- [ ] PIT/APIC timer and monotonic tick counter.
+### Phase 2C — Virtual memory [planned]
+- [ ] Inspect and document Limine-provided mappings before modifying CR3.
+- [ ] Page-table management, page-fault diagnostics, permission enforcement.
+- [ ] W^X policy and explicit kernel/user address-space design.
 
-- [x] Kernel entry via Limine boot protocol (64-bit long mode entry stub)
-- [x] Serial console (COM1, 8N1, bounded waits)
-- [x] Boot banner on serial
-- [x] Panic mechanism (panic_at with file/line)
-- [x] Memory map report from bootloader
-- [x] Bootable ISO (BIOS + UEFI El Torito, limine bios-install)
-- [x] Headless QEMU boot verified; automated boot test (make test)
+## Milestone 3 — Processes and security foundations [planned]
+- [ ] Kernel objects, threads, scheduler, IPC, user address spaces and syscalls.
+- [ ] Identity types and opaque capability handles.
 
-## Milestone 2 — Kernel foundations **[planned]**
+## Milestone 4 — Capability engine [planned]
+- [ ] Kernel-only minting, scoped rights, expiry, revocation and attenuation.
+- [ ] Negative tests for forged, expired, revoked and unauthorized capabilities.
 
-- [ ] CPU init: CPUID report, CPU feature flags, SSE enablement
-- [ ] GDT (TSS reserved), IDT, exception handlers with register dump
-- [ ] Timer: PIT calibration or ACPI PM timer, monotonic uptime
-- [ ] Physical page allocator over the Limine memory map
-- [ ] Higher-half page tables, explicit W^X kernel mapping (closes T4)
-- [ ] Kernel heap (free-list or slab) — prerequisite for kernel objects
+## Milestone 5 — Protected services [planned]
+- [ ] IPC, credential broker, identity service, secure storage and sandbox baseline.
 
-## Milestone 3 — Process and security foundations **[planned]**
+## Milestone 6 — Networking [planned]
+- [ ] Virtio networking and capability-gated user-space network stack.
 
-- [ ] Kernel object model (typed, refcounted kernel objects)
-- [ ] Threads/processes, per-task kernel stacks, context switch
-- [ ] Round-robin scheduler on the timer interrupt
-- [ ] Isolated user address spaces, ring-3 transition
-- [ ] Syscall entry (syscall/sysret) and minimal dispatch table
-- [ ] Identity types (user, device, application, process, service, AI agent)
-- [ ] Capability representation in kernel memory; opaque handles to user space
+## Milestone 7 — DRP integration [planned]
+- [ ] Inspect real DRP repositories/specification before implementing adapters.
+- [ ] Isolated user-space client, local signature verification, TTL cache and offline policy.
 
-## Milestone 4 — Capability engine **[planned]**
+## Milestone 8 — AI agent environment [planned]
+- [ ] Distinct agent identities, isolation, task-scoped capabilities, audit and approval gates.
 
-- [ ] Capability minting (kernel-only), resource + operation scoping
-- [ ] Expiration against the monotonic clock
-- [ ] Revocation bitmap, O(1) check at point of use
-- [ ] Restricted delegation (attenuation only; no rights amplification)
-- [ ] Authorization audit log
-- [ ] Negative tests: forged handles, expired caps, revoked caps,
-      delegation attempts, unauthorized syscalls (must all fail closed)
+## Milestone 9 — Graphical environment [planned]
+- [ ] Framebuffer abstraction and untrusted user-space compositor.
 
-## Milestone 5 — Protected services **[planned]**
-
-- [ ] IPC primitives between isolated services
-- [ ] Credential broker (sign/verify/mac without exporting keys)
-- [ ] Identity service (key handles, rotation policy, recovery)
-- [ ] Secure storage interface (per-namespace isolation)
-- [ ] Application sandbox baseline (namespaces + capability grants)
-
-## Milestone 6 — Networking **[planned]**
-
-- [ ] Network device abstraction (virtio-net first)
-- [ ] Network stack as user-space service with capability-gated sockets
-- [ ] TCP/IP subset sufficient for the DRP client
-- [ ] Cryptographic device identity (hardware-backed where available)
-
-## Milestone 7 — DRP integration **[planned]**
-
-- [ ] Inspect real DRP repos/spec before writing any adapter code
-- [ ] DRP client as isolated user-space service (never in the kernel)
-- [ ] Attestation verification (local signature verification, caching, TTL)
-- [ ] PoST/PoAT handling strictly as the protocol defines
-- [ ] Revocation feed handling
-- [ ] Failure policy: boot and login never depend on DRP availability
-- [ ] Mock DRP service for tests; multi-node emulation later
-
-## Milestone 8 — AI agent environment **[planned]**
-
-- [ ] Agent identity distinct from user identity (no inheritance)
-- [ ] Sandboxed execution with resource limits
-- [ ] Task-scoped, expiring capability grants
-- [ ] Restricted tool surface; human approval gate for sensitive operations
-- [ ] Full audit trail of agent actions
-
-## Milestone 9 — Graphical environment **[planned]**
-
-- [ ] Display driver abstraction (Limine framebuffer is already available)
-- [ ] Graphics/compositor as untrusted user-space service
-- [ ] Windowing with capability-mediated input and display access
-
-## Milestone 10 — Hardening and release **[planned]**
-
-- [ ] Security review against docs/THREAT_MODEL.md
-- [ ] Reproducible builds
-- [ ] Regression suite: unit + integration + emulator boot tests
-- [ ] ISO validation on QEMU and real hardware
-- [ ] Release process and documentation freeze
+## Milestone 10 — Hardening and release [planned]
+- [ ] Security review, reproducible builds, emulator regression and real-hardware validation.

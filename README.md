@@ -1,65 +1,37 @@
 # Thema OS
 
-Security-first operating system for x86_64. Identity, capabilities,
-authorization, and revocation are treated as system-level security
-primitives, enforced at the point of resource access — never by the code
-being authorized. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Security-first independently developed x86_64 operating system. Identity,
+capabilities, authorization and revocation are intended to become kernel-level
+security primitives. See [architecture](docs/ARCHITECTURE.md).
 
-- Kernel: independently developed freestanding C17 + x86_64 assembly
-- Boot: Limine boot protocol (pinned v12; fetched by script, not vendored)
-- Target: QEMU first, real hardware later
-- Docs: [Architecture](docs/ARCHITECTURE.md) ·
-  [Threat model](docs/THREAT_MODEL.md) · [Roadmap](docs/ROADMAP.md) ·
-  [Development](docs/DEVELOPMENT.md)
+- Kernel: freestanding C17 + x86_64 assembly
+- Boot: Limine protocol (pinned v12)
+- Initial target: QEMU; physical hardware validation later
 
-## Milestone 1 — boot + serial console
+## Current state
 
-The kernel boots via Limine in 64-bit long mode, initializes COM1 serial,
-prints the boot banner, reports the bootloader memory map, and halts
-cleanly.
+Milestone 1 provides Limine boot, COM1 serial output and panic diagnostics.
 
-### Build and run
+Phase 2A adds:
+- A physical frame allocator over Limine's usable memory ranges, with a 32 GiB
+  management ceiling. Non-usable ranges and the first MiB remain reserved.
+- A fixed 256 KiB bootstrap heap with 16-byte alignment, block splitting and
+  adjacent-free-block coalescing.
+- Boot-time checks for allocation/free accounting, alignment, double frees and
+  heap coalescing.
+
+This is not yet a complete Phase 2. IDT/exception handling, interrupt
+controllers, timer, and controlled page-table management remain future work.
+The bootstrap heap is a static early-kernel arena, not a demand-mapped heap.
+
+## Build
 
 ```bash
-./tools/fetch_limine.sh   # one-time: pinned Limine binaries + protocol header
-make                      # build/kernel.elf
-make iso                  # build/thema.iso (BIOS + UEFI bootable)
-make run                  # boot headless in QEMU, serial on stdout
-make test                 # boot test: verifies serial markers, exits non-zero on failure
+./tools/fetch_limine.sh
+make clean
+make
+make iso
+make test
 ```
 
-Toolchain prerequisites and a rootless install path are documented in
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-
-Expected serial output (abridged):
-
-```
-THEMA OS [DRP-capable kernel] v0.0.1
-Milestone 1: boot + serial console
-[memmap] base=0x0000000000100000 len=0x1FE37000 type=0
-...
-[memmap] usable memory: 510 MiB
-[kernel] Milestone 1 complete. Halting.
-```
-
-### Verification checklist
-
-- [x] `make kernel` builds `build/kernel.elf` warning-free (`-Wall -Wextra`)
-- [x] `make iso` produces `build/thema.iso`; `limine bios-install` succeeds
-- [x] Headless QEMU boot: banner, memory map, clean halt on serial
-- [x] `make test` (automated boot test) passes
-- [x] No triple fault; kernel halts with interrupts masked
-
-## Milestone 1 results (Debian 13 / QEMU 10.0.13)
-
-- Toolchain: host gcc 14.2 with freestanding flags (no x86_64-elf cross
-  compiler in Debian 13), GNU ld 2.44, nasm 2.16.03, xorriso 1.5.6
-- Boot test: PASS — banner, memory map, halt marker all present
-- Known limitations: no interrupts, no memory allocator, no paging changes
-  beyond the Limine mapping, serial only, BIOS+UEFI untested on real
-  hardware
-
-## Roadmap
-
-See [docs/ROADMAP.md](docs/ROADMAP.md). Next: Milestone 2 — physical page
-allocator, kernel heap, IDT/exceptions, timer.
+Dependencies and debugging instructions: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
