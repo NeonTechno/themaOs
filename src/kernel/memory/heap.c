@@ -1,4 +1,5 @@
 #include "kernel/heap.h"
+#include <stdint.h>
 
 #define HEAP_SIZE (256ULL * 1024ULL)
 #define HEAP_ALIGN 16ULL
@@ -33,12 +34,10 @@ bool heap_init(void) {
 void *kmalloc(size_t requested) {
     if (!initialized || requested == 0 ||
         (u64)requested > HEAP_SIZE - header_size()) return NULL;
-
     u64 size = ALIGN_UP((u64)requested, HEAP_ALIGN);
     for (heap_block_t *block = first_block; block != NULL; block = block->next) {
         if (block->magic != BLOCK_MAGIC) return NULL;
         if (!block->free || block->size < size) continue;
-
         u64 remaining = block->size - size;
         if (remaining > header_size() + HEAP_ALIGN) {
             heap_block_t *split = (heap_block_t *)
@@ -58,24 +57,23 @@ void *kmalloc(size_t requested) {
 
 bool kfree(void *ptr) {
     if (!initialized || ptr == NULL) return false;
-    u8 *address = (u8 *)ptr;
-    if (address < heap_area + header_size() ||
-        address >= heap_area + HEAP_SIZE) return false;
-
+    u64 address = (u64)(uintptr_t)ptr;
+    u64 start = (u64)(uintptr_t)heap_area;
+    if (address < start + header_size() || address >= start + HEAP_SIZE)
+        return false;
     heap_block_t *block = first_block;
     while (block != NULL) {
         if (block->magic != BLOCK_MAGIC) return false;
-        if ((u8 *)block + header_size() == address) break;
+        if ((u64)(uintptr_t)((u8 *)block + header_size()) == address) break;
         block = block->next;
     }
     if (block == NULL || block->free) return false;
-
     block->free = true;
-    /* Coalesce adjacent free blocks; list order matches address order. */
     for (heap_block_t *cur = first_block; cur != NULL && cur->next != NULL;) {
+        if (cur->magic != BLOCK_MAGIC || cur->next->magic != BLOCK_MAGIC)
+            return false;
         if (cur->free && cur->next->free) {
             heap_block_t *next = cur->next;
-            if (next->magic != BLOCK_MAGIC) return false;
             cur->size += header_size() + next->size;
             cur->next = next->next;
         } else {
